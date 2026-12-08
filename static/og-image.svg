@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-labelledby="ogTitle">
+  <title id="ogTitle">AdaptiveLearn — One platform. Every university.</title>
+
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FBF8F1"/>
+      <stop offset="1" stop-color="#F2ECDF"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#paper)"/>
+  <circle cx="1128" cy="64" r="178" fill="none" stroke="#A67C3D" stroke-opacity=".14" stroke-width="2"/>
+  <circle cx="1128" cy="64" r="128" fill="none" stroke="#A67C3D" stroke-opacity=".09" stroke-width="2"/>
+
+  <!-- brand -->
+  <rect x="64" y="56" width="46" height="46" rx="12" fill="#2F4A3F"/>
+  <g transform="translate(64 56) scale(1.4375)">
+    <path d="M9.8 14 16 17.1 22.2 14v5.4c0 2.3-2.8 3.9-6.2 3.9s-6.2-1.6-6.2-3.9Z" fill="#DCD3BE"/>
+    <path d="M16 7.2 27.2 12 16 16.8 4.8 12Z" fill="#F7F4ED"/>
+    <path d="M27.2 12.4v5.2" stroke="#D8B36A" stroke-width="1.5" stroke-linecap="round"/>
+    <circle cx="27.2" cy="19" r="1.6" fill="#D8B36A"/>
+  </g>
+  <text x="126" y="90" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="29" font-weight="800" fill="#2F4A3F" letter-spacing="-.4">AdaptiveLearn</text>
+
+  <!-- copy -->
+  <text x="64" y="206" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="800" fill="#A67C3D" letter-spacing="3.2">MULTI-UNIVERSITY ADAPTIVE LEARNING</text>
+  <text x="64" y="288" font-family="Georgia, 'Times New Roman', serif" font-size="68" font-weight="700" fill="#1B2430">One platform.</text>
+  <text x="64" y="362" font-family="Georgia, 'Times New Roman', serif" font-size="68" font-style="italic" font-weight="600" fill="#2F4A3F">Every university.</text>
+
+  <text x="64" y="418" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="22" fill="#5A655F">Each university gets an isolated workspace. Students</text>
+  <text x="64" y="450" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="22" fill="#5A655F">practise only the topics their lecturers released,</text>
+  <text x="64" y="482" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="22" fill="#5A655F">weighted toward the areas they find hardest.</text>
+
+  <text x="64" y="531" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#2F4A3F"><tspan>Students</tspan><tspan fill="#A67C3D"> · </tspan><tspan>Lecturers</tspan><tspan fill="#A67C3D"> · </tspan><tspan>University admins</tspan><tspan fill="#A67C3D"> · </tspan><tspan>Platform admins</tspan></text>
+
+  <!-- practice card -->
+  <rect x="744" y="238" width="392" height="306" rx="22" fill="#E7DFCE" fill-opacity=".65"/>
+  <rect x="736" y="230" width="392" height="306" rx="22" fill="#FFFFFF" stroke="#E8E1D2"/>
+  <text x="772" y="280" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="800" fill="#A67C3D" letter-spacing="2.2">TODAY'S PRACTICE MIX</text>
+  <text x="772" y="305" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#8A9099">Weighted to the topics you find hardest</text>
+
+  <text x="772" y="346" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1B2430">Trees &amp; graphs</text>
+  <text x="1092" y="346" text-anchor="end" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6B736E">8 of 20</text>
+  <rect x="772" y="356" width="320" height="9" rx="4.5" fill="#EFE9DC"/>
+  <rect x="772" y="356" width="320" height="9" rx="4.5" fill="#2F4A3F"/>
+
+  <text x="772" y="394" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1B2430">Recursion</text>
+  <text x="1092" y="394" text-anchor="end" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6B736E">5 of 20</text>
+  <rect x="772" y="404" width="320" height="9" rx="4.5" fill="#EFE9DC"/>
+  <rect x="772" y="404" width="200" height="9" rx="4.5" fill="#2F4A3F"/>
+
+  <text x="772" y="442" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1B2430">Complexity</text>
+  <text x="1092" y="442" text-anchor="end" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6B736E">4 of 20</text>
+  <rect x="772" y="452" width="320" height="9" rx="4.5" fill="#EFE9DC"/>
+  <rect x="772" y="452" width="160" height="9" rx="4.5" fill="#2F4A3F"/>
+
+  <text x="772" y="490" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1B2430">Sorting</text>
+  <text x="1092" y="490" text-anchor="end" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6B736E">3 of 20</text>
+  <rect x="772" y="500" width="320" height="9" rx="4.5" fill="#EFE9DC"/>
+  <rect x="772" y="500" width="120" height="9" rx="4.5" fill="#2F4A3F"/>
+
+  <!-- footer -->
+  <line x1="64" y1="566" x2="1136" y2="566" stroke="#DCD3C1"/>
+  <text x="64" y="599" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#7C847F">Invitation-only onboarding · Tenant-isolated data · Eligibility-gated practice</text>
+  <text x="1136" y="599" text-anchor="end" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#2F4A3F">adaptivelearn.app</text>
+</svg>
