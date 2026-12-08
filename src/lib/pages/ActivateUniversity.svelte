@@ -95,7 +95,7 @@
       </ul>
     </div>
 
-    <p class="small" style="color:#9fae9b;margin:0">Already a member? <a href="/login" style="color:#d9c49a">Sign in</a>.</p>
+    <p class="small" style="color:#9fae9b;margin:0">Already a member? <a class="inline-link" href="/login" style="color:#d9c49a">Sign in</a>.</p>
   </aside>
 
   <main class="auth-main">
