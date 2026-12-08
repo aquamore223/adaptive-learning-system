@@ -5,13 +5,32 @@
   import Alert from '$lib/components/Alert.svelte';
   import Icon from '$lib/components/Icon.svelte';
 
+  const tabs = [
+    ['universities', 'Universities', 'database'],
+    ['subscriptions', 'Subscriptions', 'award']
+  ];
+
+  let tab = 'universities';
   let rows = [], stats = null, loading = true, error = '', success = '', busyId = null;
   let revealed = null;
+  let subDrafts = {};
+
+  const plans = ['trial', 'starter', 'institution', 'enterprise'];
+  const subStatuses = ['trialing', 'active', 'past_due', 'cancelled'];
 
   async function load() {
     error = '';
     try {
       [rows, stats] = await Promise.all([api.universities(), api.platformStats().catch(() => null)]);
+      const drafts = {};
+      rows.forEach((u) => {
+        drafts[u.id] = {
+          plan: u.plan || 'trial',
+          subscription_status: u.subscription_status || 'trialing',
+          seat_limit: u.seat_limit ?? ''
+        };
+      });
+      subDrafts = drafts;
     } catch (e) {
       error = e.message;
     }
@@ -76,6 +95,16 @@
   };
   const reactivate = (u) => run(u.id, () => api.reactivateUniversity(u.id), `${u.name} is active again.`);
 
+  const saveSubscription = (u) => {
+    const d = subDrafts[u.id];
+    if (!d) return;
+    run(
+      u.id,
+      () => api.updateSubscription(u.id, d.plan, d.subscription_status, d.seat_limit),
+      `${u.name} subscription updated.`
+    );
+  };
+
   $: counts = {
     total: rows.length,
     pending: rows.filter((u) => u.status === 'pending').length,
@@ -83,7 +112,7 @@
     suspended: rows.filter((u) => u.status === 'suspended').length
   };
 
-  const tone = (s) => (s === 'active' ? 'forest' : s === 'pending' ? 'brass' : s === 'rejected' ? 'clay' : 'clay');
+  const tone = (s) => (s === 'active' ? 'forest' : s === 'pending' ? 'brass' : 'clay');
 
   async function copyCode() {
     try {
@@ -99,9 +128,17 @@
   <div>
     <span class="eyebrow">Platform control</span>
     <h1>Universities</h1>
-    <p class="muted">Approve applications, activate tenants and issue the first administrator invitation.</p>
+    <p class="muted">Approve applications, activate tenants, issue administrator invitations and manage subscriptions.</p>
   </div>
   <span class="badge forest"><Icon name="shield" size={13} /> {$profile.full_name || 'Platform administrator'}</span>
+</div>
+
+<div class="seg" style="margin-bottom:1rem;flex-wrap:wrap">
+  {#each tabs as [key, label, icon]}
+    <button type="button" class="taught" class:on={tab === key} on:click={() => (tab = key)}>
+      <Icon name={icon} size={14} /> {label}
+    </button>
+  {/each}
 </div>
 
 <Alert {error} {success} />
@@ -127,77 +164,143 @@
   </div>
 {/if}
 
-<div class="grid c4" style="margin-bottom:1rem">
-  <div class="card stat"><span class="stat-icon"><Icon name="shield" size={19} /></span><span class="num">{counts.total}</span><span class="lab">Applications</span></div>
-  <div class="card stat"><span class="stat-icon"><Icon name="mail" size={19} /></span><span class="num">{counts.pending}</span><span class="lab">Pending review</span></div>
-  <div class="card stat"><span class="stat-icon"><Icon name="check" size={19} /></span><span class="num">{counts.active}</span><span class="lab">Active tenants</span></div>
-  <div class="card stat"><span class="stat-icon"><Icon name="x" size={19} /></span><span class="num">{counts.suspended}</span><span class="lab">Suspended</span></div>
-</div>
-
 {#if loading}
   <div class="card"><div class="skeleton title"></div><div class="skeleton line"></div><div class="skeleton line" style="width:70%"></div></div>
-{:else if rows.length === 0}
-  <div class="card empty">
-    <div class="icon-tile brass"><Icon name="shield" size={23} /></div>
-    <h2>No university applications yet</h2>
-    <p>Share the public application page with institutions that want to join the platform.</p>
-    <a class="btn" href="/register-university">Open the application page <Icon name="arrow-right" size={16} /></a>
+{:else if tab === 'universities'}
+  <div class="grid c4" style="margin-bottom:1rem">
+    <div class="card stat"><span class="stat-icon"><Icon name="shield" size={19} /></span><span class="num">{counts.total}</span><span class="lab">Applications</span></div>
+    <div class="card stat"><span class="stat-icon"><Icon name="mail" size={19} /></span><span class="num">{counts.pending}</span><span class="lab">Pending review</span></div>
+    <div class="card stat"><span class="stat-icon"><Icon name="check" size={19} /></span><span class="num">{counts.active}</span><span class="lab">Active tenants</span></div>
+    <div class="card stat"><span class="stat-icon"><Icon name="x" size={19} /></span><span class="num">{counts.suspended}</span><span class="lab">Suspended</span></div>
   </div>
+
+  {#if rows.length === 0}
+    <div class="card empty">
+      <div class="icon-tile brass"><Icon name="shield" size={23} /></div>
+      <h2>No university applications yet</h2>
+      <p>Share the public application page with institutions that want to join the platform.</p>
+      <a class="btn" href="/register-university">Open the application page <Icon name="arrow-right" size={16} /></a>
+    </div>
+  {:else}
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>University applications <span class="badge">{rows.length}</span></h2>
+          <p class="muted small" style="margin:0">Only active universities can issue invitations or sign users in.</p>
+        </div>
+        <span class="icon-tile"><Icon name="database" size={21} /></span>
+      </div>
+
+      <div class="table-wrap table-cards">
+        <table>
+          <thead><tr><th>University</th><th>Contact</th><th>Country</th><th>Status</th><th>Applied</th><th><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody>
+            {#each rows as u}
+              <tr>
+                <td data-label="University">
+                  <b>{u.name}</b>
+                  {#if u.website}<div class="small"><a href={u.website} target="_blank" rel="noopener">{u.website}</a></div>{/if}
+                </td>
+                <td data-label="Contact">
+                  <div>{u.contact_name || '—'}</div>
+                  <div class="small muted">{u.contact_email || u.official_email || '—'}</div>
+                </td>
+                <td data-label="Country">{u.country || '—'}</td>
+                <td data-label="Status"><span class="badge {tone(u.status)}" style="text-transform:capitalize">{u.status}</span></td>
+                <td data-label="Applied">{new Date(u.created_at).toLocaleDateString()}</td>
+                <td data-label="">
+                  <div class="row end" style="flex-wrap:wrap">
+                    {#if u.status === 'pending'}
+                      <button class="btn sm" type="button" disabled={busyId === u.id} on:click={() => approve(u)}>
+                        <Icon name="check" size={14} /> Approve
+                      </button>
+                      <button class="btn ghost sm" type="button" disabled={busyId === u.id} on:click={() => reject(u)}>
+                        <Icon name="x" size={14} /> Reject
+                      </button>
+                    {:else if u.status === 'active'}
+                      <button class="btn ghost sm" type="button" disabled={busyId === u.id} on:click={() => approve(u, true)}>
+                        <Icon name="mail" size={14} /> New admin code
+                      </button>
+                      <button class="btn danger sm" type="button" disabled={busyId === u.id} on:click={() => suspend(u)}>
+                        <Icon name="x" size={14} /> Suspend
+                      </button>
+                    {:else if u.status === 'suspended'}
+                      <button class="btn sm" type="button" disabled={busyId === u.id} on:click={() => reactivate(u)}>
+                        <Icon name="check" size={14} /> Reactivate
+                      </button>
+                    {:else}
+                      <button class="btn ghost sm" type="button" disabled={busyId === u.id} on:click={() => approve(u)}>
+                        <Icon name="check" size={14} /> Re-approve &amp; invite
+                      </button>
+                    {/if}
+                  </div>
+                </td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {/if}
+
 {:else}
+  <div class="grid c4" style="margin-bottom:1rem">
+    <div class="card stat"><span class="stat-icon"><Icon name="award" size={19} /></span><span class="num">{rows.filter((u) => u.plan === 'trial').length}</span><span class="lab">Trial tenants</span></div>
+    <div class="card stat"><span class="stat-icon"><Icon name="check-circle" size={19} /></span><span class="num">{rows.filter((u) => u.subscription_status === 'active').length}</span><span class="lab">Active subscriptions</span></div>
+    <div class="card stat"><span class="stat-icon"><Icon name="alert" size={19} /></span><span class="num">{rows.filter((u) => u.subscription_status === 'past_due').length}</span><span class="lab">Past due</span></div>
+    <div class="card stat"><span class="stat-icon"><Icon name="users" size={19} /></span><span class="num">{rows.reduce((n, u) => n + (u.seat_limit || 0), 0)}</span><span class="lab">Seats allocated</span></div>
+  </div>
+
   <div class="card">
     <div class="card-head">
       <div>
-        <h2>University applications <span class="badge">{rows.length}</span></h2>
-        <p class="muted small" style="margin:0">Only active universities can issue invitations or sign users in.</p>
+        <h2>Subscriptions <span class="badge">{rows.length}</span></h2>
+        <p class="muted small" style="margin:0">Plan, billing state and seat limit are managed by the platform. Seat limits apply to active memberships.</p>
       </div>
-      <span class="icon-tile"><Icon name="database" size={21} /></span>
+      <span class="icon-tile brass"><Icon name="award" size={21} /></span>
     </div>
 
     <div class="table-wrap table-cards">
       <table>
-        <thead><tr><th>University</th><th>Contact</th><th>Country</th><th>Status</th><th>Applied</th><th><span class="sr-only">Actions</span></th></tr></thead>
+        <thead><tr><th>University</th><th>Plan</th><th>Billing status</th><th>Seat limit</th><th><span class="sr-only">Actions</span></th></tr></thead>
         <tbody>
           {#each rows as u}
+            {@const d = subDrafts[u.id] || {}}
             <tr>
               <td data-label="University">
                 <b>{u.name}</b>
-                {#if u.website}<div class="small"><a href={u.website} target="_blank" rel="noopener">{u.website}</a></div>{/if}
+                <div class="small muted" style="text-transform:capitalize">{u.status}</div>
               </td>
-              <td data-label="Contact">
-                <div>{u.contact_name || '—'}</div>
-                <div class="small muted">{u.contact_email || u.official_email || '—'}</div>
+              <td data-label="Plan">
+                <select aria-label={'Plan for ' + u.name} bind:value={subDrafts[u.id].plan} style="width:auto">
+                  {#each plans as p}<option value={p}>{p}</option>{/each}
+                </select>
               </td>
-              <td data-label="Country">{u.country || '—'}</td>
-              <td data-label="Status"><span class="badge {tone(u.status)}" style="text-transform:capitalize">{u.status}</span></td>
-              <td data-label="Applied">{new Date(u.created_at).toLocaleDateString()}</td>
+              <td data-label="Billing status">
+                <select aria-label={'Subscription status for ' + u.name} bind:value={subDrafts[u.id].subscription_status} style="width:auto">
+                  {#each subStatuses as s}<option value={s}>{s.replace('_', ' ')}</option>{/each}
+                </select>
+              </td>
+              <td data-label="Seat limit">
+                <input
+                  type="number"
+                  min="1"
+                  placeholder="Unlimited"
+                  aria-label={'Seat limit for ' + u.name}
+                  bind:value={subDrafts[u.id].seat_limit}
+                  style="width:120px"
+                />
+              </td>
               <td data-label="">
-                <div class="row end" style="flex-wrap:wrap">
-                  {#if u.status === 'pending'}
-                    <button class="btn sm" type="button" disabled={busyId === u.id} on:click={() => approve(u)}>
-                      <Icon name="check" size={14} /> Approve
-                    </button>
-                    <button class="btn ghost sm" type="button" disabled={busyId === u.id} on:click={() => reject(u)}>
-                      <Icon name="x" size={14} /> Reject
-                    </button>
-                  {:else if u.status === 'active'}
-                    <button class="btn ghost sm" type="button" disabled={busyId === u.id} on:click={() => approve(u, true)}>
-                      <Icon name="mail" size={14} /> New admin code
-                    </button>
-                    <button class="btn danger sm" type="button" disabled={busyId === u.id} on:click={() => suspend(u)}>
-                      <Icon name="x" size={14} /> Suspend
-                    </button>
-                  {:else if u.status === 'suspended'}
-                    <button class="btn sm" type="button" disabled={busyId === u.id} on:click={() => reactivate(u)}>
-                      <Icon name="check" size={14} /> Reactivate
-                    </button>
-                  {:else}
-                    <button class="btn ghost sm" type="button" disabled={busyId === u.id} on:click={() => approve(u)}>
-                      <Icon name="check" size={14} /> Re-approve &amp; invite
-                    </button>
-                  {/if}
+                <div class="row end">
+                  <button class="btn sm" type="button" disabled={busyId === u.id} on:click={() => saveSubscription(u)}>
+                    <Icon name="check" size={14} /> Save
+                  </button>
                 </div>
               </td>
             </tr>
+          {:else}
+            <tr><td colspan="5" class="muted">No universities yet.</td></tr>
           {/each}
         </tbody>
       </table>

@@ -28,8 +28,18 @@
   // Pages that signed-in members are redirected away from.
   $: isAuthPath = path === '/login' || path === '/register' || path.startsWith('/register/');
   // Pages that stay reachable without a membership (public application flow).
-  $: isPublicPath = path === '/' || path === '/register-university' || path === '/no-access' || isAuthPath;
-  $: bare = !$profile || isAuthPath || path === '/no-access' || path === '/register-university';
+  $: isPublicPath =
+    path === '/' ||
+    path === '/register-university' ||
+    path === '/activate-university' ||
+    path === '/no-access' ||
+    isAuthPath;
+  $: bare =
+    !$profile ||
+    isAuthPath ||
+    path === '/no-access' ||
+    path === '/register-university' ||
+    path === '/activate-university';
   $: if (configured && $authReady) guard($profile, path);
 
   function homeFor(pr) {
@@ -47,10 +57,14 @@
       return;
     }
     if (pr.role === 'none') {
-      if (p !== '/no-access' && p !== '/register-university' && !isAuthPath) goto('/no-access');
+      if (p !== '/no-access' && p !== '/register-university' && p !== '/activate-university' && !isAuthPath) goto('/no-access');
       return;
     }
     if (p === '/no-access') {
+      goto(homeFor(pr));
+      return;
+    }
+    if (p === '/activate-university') {
       goto(homeFor(pr));
       return;
     }
@@ -81,10 +95,13 @@
       { href: '/lecturer/analytics', label: 'Cohort analytics', icon: 'line-chart', group: 'Insight' }
     ],
     university_admin: [
+      { href: '/admin?tab=overview', label: 'Overview', icon: 'grid', group: 'University' },
       { href: '/admin?tab=invitations', label: 'Invitations', icon: 'mail', group: 'University' },
       { href: '/admin?tab=members', label: 'Members', icon: 'users', group: 'University' },
-      { href: '/admin?tab=departments', label: 'Departments', icon: 'layers', group: 'University' },
+      { href: '/admin?tab=structure', label: 'Academic structure', icon: 'layers', group: 'University' },
+      { href: '/admin?tab=sessions', label: 'Sessions', icon: 'calendar', group: 'University' },
       { href: '/admin?tab=courses', label: 'Courses', icon: 'book-open', group: 'University' },
+      { href: '/admin?tab=reports', label: 'Reports', icon: 'bar-chart', group: 'Insight' },
       { href: '/lecturer/courses', label: 'Teaching workspace', icon: 'grid', group: 'Teaching' },
       { href: '/lecturer/analytics', label: 'Cohort analytics', icon: 'line-chart', group: 'Insight' }
     ],
@@ -106,11 +123,16 @@
     ? [{ href: '/platform', label: 'Platform control', icon: 'shield', group: 'Platform' }]
     : [];
   $: items = role === 'platform_admin' ? platformItems : [...baseItems, ...platformItems];
-  $: current = items.find((n) => {
-    const [p, q] = n.href.split('?');
-    if (q) return path === p && $page.url.search === '?' + q;
-    return n.href === '/' ? path === '/' : path.startsWith(n.href);
-  });
+  $: current =
+    items.find((n) => {
+      const [p, q] = n.href.split('?');
+      if (q) return path === p && $page.url.search === '?' + q;
+      return n.href === '/' ? path === '/' : path.startsWith(n.href);
+    }) ||
+    // /admin without a tab renders Overview, so highlight it there too.
+    (path === '/admin' && !$page.url.searchParams.get('tab')
+      ? items.find((n) => n.href === '/admin?tab=overview')
+      : null);
   $: pageTitle = path === '/' && role === 'student' ? 'Dashboard' : current ? current.label : 'Page not found';
   $: groups = [...new Set(items.map((n) => n.group))];
   $: initials = (($profile?.full_name || $profile?.email || '?')
@@ -128,6 +150,7 @@
     '/register/student': 'Student registration · AdaptiveLearn',
     '/register/lecturer': 'Staff registration · AdaptiveLearn',
     '/register-university': 'Register your university · AdaptiveLearn',
+    '/activate-university': 'Activate your university · AdaptiveLearn',
     '/student/courses': 'My courses · AdaptiveLearn',
     '/student/challenge': 'Daily challenge · AdaptiveLearn',
     '/student/performance': 'My performance · AdaptiveLearn',

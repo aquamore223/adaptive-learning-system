@@ -8,11 +8,16 @@
   import MasteryPill from '$lib/components/MasteryPill.svelte';
   import Bar from '$lib/components/Bar.svelte';
 
-  let stats = null, recs = [], enrolled = [], loading = true, error = '';
+  let stats = null, recs = [], enrolled = [], feedback = [], loading = true, error = '';
 
   onMount(async () => {
     try {
-      [stats, recs, enrolled] = await Promise.all([api.myStats(), api.myRecommendations(5), api.myEnrolments()]);
+      [stats, recs, enrolled, feedback] = await Promise.all([
+        api.myStats(),
+        api.myRecommendations(5),
+        api.myEnrolments(),
+        api.myFeedback(6).catch(() => [])
+      ]);
     } catch (e) { error = e.message; }
     loading = false;
   });
@@ -124,6 +129,32 @@
               Practise <Icon name="arrow-right" size={14} />
             </a>
           </div>
+        </div>
+      {/each}
+    </div>
+  {/if}
+
+  {#if feedback.length}
+    <div class="card-head" style="margin-top:1.4rem">
+      <div>
+        <h2>Feedback from your lecturers</h2>
+        <p class="muted small" style="margin:0">Private notes about your progress. Only you and the lecturer who wrote them can read them.</p>
+      </div>
+      <span class="icon-tile brass"><Icon name="mail" size={21} /></span>
+    </div>
+
+    <div class="stack">
+      {#each feedback as f}
+        <div class="card flat tint" style="padding:1rem">
+          <div class="row between" style="align-items:flex-start">
+            <div>
+              {#if f.courses?.code}<span class="badge brass">{f.courses.code}</span>{/if}
+              <div class="small muted" style="margin-top:.35rem">
+                {f.lecturer?.full_name || 'Your lecturer'} · {new Date(f.created_at).toLocaleDateString()}
+              </div>
+            </div>
+          </div>
+          <p style="margin:.6rem 0 0;white-space:pre-line">{f.body}</p>
         </div>
       {/each}
     </div>

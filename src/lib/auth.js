@@ -17,7 +17,7 @@ function clearContext() {
   membership.set(null);
   memberships.set([]);
   university.set(null);
-  setApiContext({ userId: null, universityId: null, role: null });
+  setApiContext({ userId: null, universityId: null, role: null, programmeId: null, level: null });
 }
 
 async function loadProfile(sess) {
@@ -35,7 +35,7 @@ async function loadProfile(sess) {
 
   const { data: rows, error: membershipError } = await supabase
     .from('university_memberships')
-    .select('*, universities(id, name, slug, status)')
+    .select('*, universities(id, name, slug, status), departments(name), programmes(name)')
     .eq('user_id', sess.user.id)
     .eq('status', 'active');
   if (membershipError && membershipError.code !== '42P01') {
@@ -55,6 +55,11 @@ async function loadProfile(sess) {
         role,
         is_platform_admin: !!identity.is_platform_admin,
         department_id: active?.department_id || identity.department_id || null,
+        department_name: active?.departments?.name || null,
+        programme_id: active?.programme_id || identity.programme_id || null,
+        programme_name: active?.programmes?.name || null,
+        level: active?.level != null ? active.level : identity.level ?? null,
+        staff_id: active?.staff_id || identity.staff_id || null,
         matric_no: active?.matric_no || identity.matric_no || null,
         university_id: active?.university_id || null,
         university_name: active?.universities?.name || null,
@@ -71,7 +76,9 @@ async function loadProfile(sess) {
   setApiContext({
     userId: sess.user.id,
     universityId: active?.university_id || null,
-    role
+    role,
+    programmeId: enriched?.programme_id || null,
+    level: enriched?.level ?? null
   });
 }
 
@@ -100,7 +107,16 @@ export async function signIn(email, password) {
   if (error) throw new Error(error.message);
 }
 
-export async function signUp({ email, password, full_name, matric_no, level, department_id }) {
+export async function signUp({
+  email,
+  password,
+  full_name,
+  matric_no,
+  level,
+  department_id,
+  programme_id,
+  staff_id
+}) {
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
@@ -109,7 +125,9 @@ export async function signUp({ email, password, full_name, matric_no, level, dep
         full_name,
         matric_no: matric_no || '',
         level: level || '',
-        department_id: department_id || ''
+        department_id: department_id || '',
+        programme_id: programme_id || '',
+        staff_id: staff_id || ''
       }
     }
   });
@@ -119,11 +137,15 @@ export async function signUp({ email, password, full_name, matric_no, level, dep
 
 /**
  * Redeem a university invitation for the currently signed-in account.
- * The database function validates the code, email binding, expiry, usage
- * limit, university status and role before creating the membership.
+ * The database function validates the code, e-mail binding, expiry, usage
+ * limit, university status, invited role and registration details before
+ * creating or reviving the membership.
  */
-export async function redeemInvitation(code) {
-  const { data, error } = await supabase.rpc('redeem_invitation', { p_code: code.trim() });
+export async function redeemInvitation(code, details = {}) {
+  const { data, error } = await supabase.rpc('redeem_invitation', {
+    p_code: code.trim(),
+    p_details: details
+  });
   if (error) throw new Error(error.message);
   await refreshProfile();
   return data;

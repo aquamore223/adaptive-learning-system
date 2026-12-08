@@ -124,9 +124,16 @@ order:
 | 5 | Create the three demo auth accounts (step 6) | Auth users must exist before they can be promoted |
 | 6 | `supabase/04_promote_demo_users.sql` | Marks `admin@demo.com` as platform administrator and creates the three demo memberships |
 | 7 | `supabase/05_seed_demo_data.sql` | Demo departments, courses, topics, questions, enrolments and attempt history, stamped with the demo `university_id` |
+| 8 | `supabase/09_academic_structure.sql` | **Academic structure and course lifecycle**: faculties, programmes, sessions, per-university matric/staff IDs, course publish/registration flags, answer-review permission, lecturer feedback, invitation details and the new RPCs |
+| 9 | `supabase/10_learning_content.sql` | **Lessons and materials** attached to courses and topics, with student visibility limited to published lessons in published courses they are enrolled in |
 
 > **Important:** `07_saas_migration.sql` creates tables, policies and functions, so it must be run in the SQL
 > Editor with a privileged connection. The browser publishable key cannot apply it.
+
+> **Upgrading an existing database?** Run `09` and then `10` once. Both are idempotent. `09` publishes any
+> courses that already exist, creates one current academic session per tenant, and backfills programme and level
+> data where it can; `10` depends on tables and helpers created by `09`. To start from scratch, run the whole
+> list in order (the demo seed runs before `09` so that its courses are published by the backfill).
 
 > **Already ran the old `07`?** If creating an invitation fails with
 > `function gen_random_bytes(integer) does not exist` (or the next error mentions `digest`), run
@@ -160,7 +167,8 @@ The `handle_new_user` trigger creates a profile for each account; `04` then atta
 the demo tenant and marks `admin@demo.com` as the platform administrator.
 
 If you prefer to exercise the real invitation flow instead, approve a new university in `/platform`, copy the
-one-time administrator code, and register that administrator through `/register/lecturer` with the code.
+one-time administrator code, and redeem it at `/activate-university` (signed out or signed in) to create the
+first university administrator account.
 
 After `05_seed_demo_data.sql` you should have:
 
@@ -185,19 +193,23 @@ This is the end-to-end flow the platform is built for. Use it in the demo.
    **university administrator invitation code** (shown once; copy it).
    If the code is lost, use **New admin code** on the active row to issue a fresh one to the same contact
    e-mail; the earlier unused code is revoked so only the new one works.
-3. **First administrator** — in a private window, open the invitation link (`/register/lecturer` accepts
-   staff codes; the invite page handles redemption) or sign in with a new account and redeem the code on
-   `/no-access`. The account becomes `university_admin` for that university.
+3. **First administrator** — in a private window, open `/activate-university` and enter the administrator code.
+   A signed-out visitor creates the account there; a signed-in user redeems the code against their existing
+   account. The account becomes `university_admin` for that university.
 4. **University setup** — as the new administrator open `/admin`:
-   - **Departments** → add faculties/departments.
-   - **Courses** → create courses (a course can exist before a lecturer is assigned; students cannot see it
-     until it has a lecturer).
-   - **Members** → review active members and change roles.
-   - **Invitations** → create individual or group codes, copy them, revoke them.
+   - **Structure** → add faculties, departments and programmes (a programme belongs to a faculty).
+   - **Sessions** → add academic sessions such as 2025/2026 and mark one current per university.
+   - **Courses** → create courses with code, title, programme, level and session; publish them and open or close
+     registration. Students only see published courses that match their programme and level.
+   - **Members** → review active members, filter by role, edit department/programme/level/staff ID, and change roles.
+   - **Invitations** → create lecturer or student codes, copy them, revoke them.
+   - **Reports** → registration, course and performance summaries for your university.
 5. **Invite staff and students** — create a lecturer invite (optionally restricted to a course) and a student
-   invite (optionally bound to an e-mail, with an expiry and usage limit).
-6. **Redeem** — the invited lecturer redeems the code and is assigned the restricted course. Students redeem and
-   are enrolled in the restricted course when one is set.
+   invite (optionally bound to an e-mail, programme and level, with an expiry and usage limit).
+6. **Redeem** — lecturers use `/register/lecturer`; students use `/register/student`. The registration form
+   previews the code, rejects the wrong account type, and collects staff ID or matriculation number, department,
+   programme and level. Matriculation numbers are unique inside the university, and the code is validated
+   server-side before the membership is created.
 7. **Teach and learn** — the lecturer sets topic status and adds questions; the student only ever receives
    eligible questions from lecturer-owned courses in their own university.
 8. **Suspend a tenant** — back in `/platform`, suspend the university. Its members immediately lose workspace
@@ -404,7 +416,9 @@ adaptive-learning-system/
 │  ├─ 05_seed_demo_data.sql        demo tenant content and history
 │  ├─ 06_verification_queries.sql  evidence queries
 │  ├─ 07_saas_migration.sql        multi-tenant schema, RLS, invitations, RPCs
-│  └─ 08_fix_invite_functions.sql  hotfix: no pgcrypto, core uuid + sha256
+│  ├─ 08_fix_invite_functions.sql  hotfix: no pgcrypto, core uuid + sha256
+│  ├─ 09_academic_structure.sql    faculties, programmes, sessions, course lifecycle, feedback
+│  └─ 10_learning_content.sql      lessons and materials
 ├─ static/
 │  ├─ favicon.svg              browser tab icon
 │  └─ og-image.svg             1200×630 social preview image
@@ -416,6 +430,7 @@ adaptive-learning-system/
    │  ├─ login/                   sign in
    │  ├─ register/                student, lecturer, redirect
    │  ├─ register-university/     public application
+   │  ├─ activate-university/     university administrator activation code
    │  ├─ no-access/               redeem invitation / blocked states
    │  ├─ platform/                platform administrator
    │  ├─ admin/                   university administrator

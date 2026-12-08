@@ -123,7 +123,7 @@
         <ul class="checklist">
           <li><Icon name="lock" size={17} /> Only Current and Taught topics are eligible.</li>
           <li><Icon name="target" size={17} /> Weak topics receive a larger share of questions.</li>
-          <li><Icon name="info" size={17} /> Every answer comes with the correct option and an explanation.</li>
+          <li><Icon name="info" size={17} /> Correct answers and explanations appear when your lecturer allows review.</li>
           <li><Icon name="bar-chart" size={17} /> Attempts are saved to your performance history immediately.</li>
         </ul>
       </div>
@@ -153,7 +153,7 @@
         <button
           type="button"
           class="opt"
-          class:correct={feedback && i === feedback.correct_index}
+          class:correct={feedback?.answers_visible && i === feedback.correct_index}
           class:wrong={feedback && i === selected && !feedback.is_correct}
           disabled={!!feedback || submitting}
           on:click={() => choose(i)}
@@ -168,9 +168,13 @@
             <Icon name={feedback.is_correct ? 'check-circle' : 'x-circle'} size={18} />
             {feedback.is_correct ? 'Correct — +1' : 'Not quite.'}
           </b>
-          {#if !feedback.is_correct}
+          {#if !feedback.is_correct && feedback.answers_visible && feedback.correct_index != null}
             <p style="margin:.45rem 0 0">
               The correct answer is <b>{letters[feedback.correct_index]}. {q.options[feedback.correct_index]}</b>.
+            </p>
+          {:else if !feedback.answers_visible}
+            <p class="small" style="margin:.45rem 0 0">
+              Your lecturer has turned off answer review for this course. Your score is still being recorded.
             </p>
           {/if}
           {#if feedback.explanation}
