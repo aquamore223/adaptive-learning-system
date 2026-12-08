@@ -159,12 +159,22 @@
     <div class="card pad-lg config-card stack">
       <div class="icon-tile brass"><Icon name="settings" size={24} /></div>
       <h1>Supabase is not connected yet</h1>
-      <p class="muted">The app could not find your Supabase keys. Add them to a local <b>.env</b> file:</p>
-      <ol class="config-steps">
-        <li>Copy <b>.env.example</b> to a new file named <b>.env</b>.</li>
-        <li>Paste your <b>Project URL</b> and <b>anon / publishable key</b> into it.</li>
-        <li>Stop the app and run <code>npm run dev</code> again.</li>
-      </ol>
+      {#if import.meta.env.PROD}
+        <p class="muted">This deployment is missing its Supabase environment variables. In Vercel open <b>Project → Settings → Environment Variables</b>, add both values for Production and Preview, then redeploy.</p>
+        <ol class="config-steps">
+          <li>Add <code>VITE_SUPABASE_URL</code> with your project URL.</li>
+          <li>Add <code>VITE_SUPABASE_ANON_KEY</code> with your anon / publishable key.</li>
+          <li>Redeploy the project — Vite bakes these values in at build time.</li>
+        </ol>
+        <p class="muted small" style="margin:0">Use the publishable / anon key only. Never add the service-role secret.</p>
+      {:else}
+        <p class="muted">The app could not find your Supabase keys. Add them to a local <b>.env</b> file:</p>
+        <ol class="config-steps">
+          <li>Copy <b>.env.example</b> to a new file named <b>.env</b>.</li>
+          <li>Paste your <b>Project URL</b> and <b>anon / publishable key</b> into it.</li>
+          <li>Stop the app and run <code>npm run dev</code> again.</li>
+        </ol>
+      {/if}
     </div>
   </div>
 {:else if !$authReady}
