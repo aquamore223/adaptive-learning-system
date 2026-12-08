@@ -103,6 +103,7 @@ begin
   if v_role_text not in ('student', 'lecturer', 'university_admin') then
     raise exception 'Invalid invitation role.';
   end if;
+  
   v_role := v_role_text::public.membership_role;
 
   if v_uni is null then
