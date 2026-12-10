@@ -104,3 +104,58 @@ export function selectAdaptive(questions, topicsById, statsByTopic, count, rng =
 }
 
 export const pct = (v) => (v === null || v === undefined ? '-' : `${Math.round(Number(v) * 100)}%`);
+
+// ---------------------------------------------------------------------------
+// Timed graded assessments (Phase 3). These mirror the rules enforced in
+// supabase/11_assessments.sql so the interface never disagrees with the server.
+// ---------------------------------------------------------------------------
+
+/**
+ * Where an assessment sits relative to `now`.
+ * Returns 'upcoming' before the window opens, 'open' while it is open and
+ * 'closed' once closes_at has passed (inclusive of the closing instant).
+ */
+export function assessmentPhase(assessment, now = new Date()) {
+  const t = new Date(now).getTime();
+  const opens = new Date(assessment.opens_at).getTime();
+  const closes = new Date(assessment.closes_at).getTime();
+  if (t < opens) return 'upcoming';
+  if (t >= closes) return 'closed';
+  return 'open';
+}
+
+/** The earlier of the attempt expiry and the assessment closing time. */
+export function attemptDeadline(expiresAt, closesAt) {
+  const expires = new Date(expiresAt).getTime();
+  const closes = new Date(closesAt).getTime();
+  return new Date(Math.min(expires, closes));
+}
+
+/** Whole seconds left before a deadline, never negative. */
+export function remainingSeconds(deadline, now = new Date()) {
+  const left = new Date(deadline).getTime() - new Date(now).getTime();
+  return left <= 0 ? 0 : Math.floor(left / 1000);
+}
+
+/** mm:ss (or h:mm:ss past an hour) countdown display. */
+export function formatCountdown(totalSeconds) {
+  const s = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+  const hours = Math.floor(s / 3600);
+  const minutes = Math.floor((s % 3600) / 60);
+  const seconds = s % 60;
+  const pad = (n) => String(n).padStart(2, '0');
+  return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`;
+}
+
+/** Score as a 0-100 percentage, or null when nothing has been scored. */
+export function scorePercent(score, total) {
+  if (score === null || score === undefined || !total) return null;
+  return (Number(score) / Number(total)) * 100;
+}
+
+/** Did the attempt meet the pass mark? Null when unscored or total is 0. */
+export function passed(score, total, passMark) {
+  const percent = scorePercent(score, total);
+  if (percent === null) return null;
+  return percent >= Number(passMark);
+}

@@ -24,12 +24,13 @@ This README is the complete setup and presentation guide. Follow it in order.
 8. [Invitations explained](#8-invitations-explained)
 9. [Course visibility rule](#9-course-visibility-rule)
 10. [The adaptive engine](#10-the-adaptive-engine)
-11. [Automated tests and database checks](#11-automated-tests-and-database-checks)
-12. [Deploy to Vercel](#12-deploy-to-vercel)
-13. [Presentation script](#13-presentation-script)
-14. [Before the presentation checklist](#14-before-the-presentation-checklist)
-15. [Troubleshooting](#15-troubleshooting)
-16. [Project structure](#16-project-structure)
+11. [Timed graded assessments](#11-timed-graded-assessments)
+12. [Automated tests and database checks](#12-automated-tests-and-database-checks)
+13. [Deploy to Vercel](#13-deploy-to-vercel)
+14. [Presentation script](#14-presentation-script)
+15. [Before the presentation checklist](#15-before-the-presentation-checklist)
+16. [Troubleshooting](#16-troubleshooting)
+17. [Project structure](#17-project-structure)
 
 ---
 
@@ -41,8 +42,8 @@ There are four roles. Three belong to a university; one belongs to the platform.
 |---|---|---|
 | **Platform super administrator** | `profiles.is_platform_admin = true` | Review university applications, approve / reject / suspend / reactivate universities, see platform-wide statistics, and issue the first administrator invitation for a university. Can also administer its own university workspace. |
 | **University administrator** | `university_memberships.role = 'university_admin'` | Run one university: invite lecturers and students, manage members, departments, courses and lecturer assignments, and use all lecturer tools. |
-| **Lecturer** | `university_memberships.role = 'lecturer'` | Create and manage own courses and topics, maintain the question bank, control topic status, view analytics for own courses. |
-| **Student** | `university_memberships.role = 'student'` | Enrol in lecturer-owned courses, take daily challenges, and view personal performance and recommendations. Cannot see other universities or any orphan course. |
+| **Lecturer** | `university_memberships.role = 'lecturer'` | Create and manage own courses and topics, maintain the question bank, build timed assessments, control topic status, view analytics for own courses. |
+| **Student** | `university_memberships.role = 'student'` | Enrol in lecturer-owned courses, take daily challenges and timed assessments, review scores and feedback, and view personal performance and recommendations. Cannot see other universities or any orphan course. |
 
 Access is never granted by the public sign-up form alone:
 
@@ -126,14 +127,16 @@ order:
 | 7 | `supabase/05_seed_demo_data.sql` | Demo departments, courses, topics, questions, enrolments and attempt history, stamped with the demo `university_id` |
 | 8 | `supabase/09_academic_structure.sql` | **Academic structure and course lifecycle**: faculties, programmes, sessions, per-university matric/staff IDs, course publish/registration flags, answer-review permission, lecturer feedback, invitation details and the new RPCs |
 | 9 | `supabase/10_learning_content.sql` | **Lessons and materials** attached to courses and topics, with student visibility limited to published lessons in published courses they are enrolled in |
+| 10 | `supabase/11_assessments.sql` | **Timed graded assessments**: assessment windows, question selection, one attempt per student, auto-scoring, locked papers, and answer review gated by the closing time |
 
 > **Important:** `07_saas_migration.sql` creates tables, policies and functions, so it must be run in the SQL
 > Editor with a privileged connection. The browser publishable key cannot apply it.
 
-> **Upgrading an existing database?** Run `09` and then `10` once. Both are idempotent. `09` publishes any
-> courses that already exist, creates one current academic session per tenant, and backfills programme and level
-> data where it can; `10` depends on tables and helpers created by `09`. To start from scratch, run the whole
-> list in order (the demo seed runs before `09` so that its courses are published by the backfill).
+> **Upgrading an existing database?** Run `09`, `10` and then `11` once. All three are idempotent. `09` publishes
+> any courses that already exist, creates one current academic session per tenant, and backfills programme and
+> level data where it can; `10` depends on tables and helpers created by `09`, and `11` depends on `10` plus the
+> `questions` table. To start from scratch, run the whole list in order (the demo seed runs before `09` so that its
+> courses are published by the backfill).
 
 > **Already ran the old `07`?** If creating an invitation fails with
 > `function gen_random_bytes(integer) does not exist` (or the next error mentions `digest`), run
@@ -282,14 +285,40 @@ be bypassed from the browser.
 
 ---
 
-## 11. Automated tests and database checks
+## 11. Timed graded assessments
+
+Assessments are graded papers, separate from the practice engine. A lecturer or university administrator builds one
+for a course from that course's question bank:
+
+- **Window and duration.** `opens_at` / `closes_at` define when students may start; `duration_minutes` is the time
+  limit for each attempt, capped by the closing time.
+- **One attempt per student.** `start_assessment` creates the attempt on first use and resumes the same attempt
+  afterwards. Saved answers are returned so a refresh never loses work.
+- **Question set is fixed once students begin.** The database rejects new questions and changes to the window,
+  duration or pass mark after the first attempt exists, so everyone sits the same paper.
+- **Answers save continuously.** `save_assessment_answer` stores each choice and its correctness but never returns
+  correctness to the student. Unanswered questions are allowed and count as wrong.
+- **Automatic scoring.** `submit_assessment` counts correct saved answers against the paper total. Submission is
+  idempotent and the attempt becomes immutable.
+- **Review after the window.** `assessment_result` returns the score and the student's choices, but only returns
+  `correct_index` and explanations once `closes_at` has passed *and* the lecturer enabled
+  **Reveal correct answers after the window closes**. Staff can always review answers.
+
+Students never receive raw `questions`, `assessment_questions`, `assessment_attempts` or `assessment_answers` rows.
+The paper arrives only through the security-definer `start_assessment` RPC, which omits `correct_index`. The browser
+uses `/student/assessments` for sitting and reviewing, and `/lecturer/assessments` for building papers and watching
+participation.
+
+---
+
+## 12. Automated tests and database checks
 
 ```bash
 npm test
 ```
 
-You should see **13 specs, 0 failures**. These cover topic-eligibility enforcement, scoring correctness and
-adaptive selection.
+You should see **18 specs, 0 failures**. These cover topic-eligibility enforcement, scoring correctness, adaptive
+selection, and the timed-assessment rules (window phases, deadlines, countdowns and pass marks).
 
 ```bash
 npm run build
@@ -312,7 +341,7 @@ tenant suspension.
 
 ---
 
-## 12. Deploy to Vercel
+## 13. Deploy to Vercel
 
 1. Push the project to GitHub (`.env` is ignored and stays private).
 2. In **https://vercel.com/new**, import the repository.
@@ -328,7 +357,7 @@ The app is client-rendered (`ssr = false`) with a static fallback, so deep links
 
 ---
 
-## 13. Presentation script
+## 14. Presentation script
 
 **Part 0 — Public landing page (2 min)**
 1. Open the site signed out. Point out the multi-university positioning, the “Bring your university aboard”
@@ -362,7 +391,7 @@ The app is client-rendered (`ssr = false`) with a static fallback, so deep links
 
 ---
 
-## 14. Before the presentation checklist
+## 15. Before the presentation checklist
 
 - [ ] Open the live link early — free Supabase projects pause after inactivity; restore from the dashboard if
       needed.
@@ -376,7 +405,7 @@ The app is client-rendered (`ssr = false`) with a static fallback, so deep links
 
 ---
 
-## 15. Troubleshooting
+## 16. Troubleshooting
 
 | Problem | Fix |
 |---|---|
@@ -397,7 +426,7 @@ The app is client-rendered (`ssr = false`) with a static fallback, so deep links
 
 ---
 
-## 16. Project structure
+## 17. Project structure
 
 ```text
 adaptive-learning-system/
@@ -418,7 +447,8 @@ adaptive-learning-system/
 │  ├─ 07_saas_migration.sql        multi-tenant schema, RLS, invitations, RPCs
 │  ├─ 08_fix_invite_functions.sql  hotfix: no pgcrypto, core uuid + sha256
 │  ├─ 09_academic_structure.sql    faculties, programmes, sessions, course lifecycle, feedback
-│  └─ 10_learning_content.sql      lessons and materials
+│  ├─ 10_learning_content.sql      lessons and materials
+│  └─ 11_assessments.sql           timed graded assessments, attempts and results
 ├─ static/
 │  ├─ favicon.svg              browser tab icon
 │  └─ og-image.svg             1200×630 social preview image

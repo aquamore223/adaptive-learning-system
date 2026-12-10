@@ -1,6 +1,7 @@
 import {
   isEligibleStatus, filterEligibleQuestions, scoreAnswer, accuracy, smoothedAccuracy,
-  classifyMastery, topicWeight, recentAttempts, rankWeakTopics, selectAdaptive
+  classifyMastery, topicWeight, recentAttempts, rankWeakTopics, selectAdaptive,
+  assessmentPhase, attemptDeadline, remainingSeconds, formatCountdown, scorePercent, passed
 } from '../src/lib/logic.js';
 
 // small deterministic random generator so tests are repeatable
@@ -113,5 +114,44 @@ describe('Recommendations', () => {
     const recent = recentAttempts(attempts, 20);
     expect(recent.length).toBe(20);
     expect(recent[0].id).toBe(29);
+  });
+});
+
+describe('Timed assessment rules', () => {
+  const window = { opens_at: '2026-03-01T09:00:00Z', closes_at: '2026-03-01T11:00:00Z' };
+
+  it('classifies upcoming, open and closed windows', () => {
+    expect(assessmentPhase(window, '2026-03-01T08:59:59Z')).toBe('upcoming');
+    expect(assessmentPhase(window, '2026-03-01T09:00:00Z')).toBe('open');
+    expect(assessmentPhase(window, '2026-03-01T10:30:00Z')).toBe('open');
+    expect(assessmentPhase(window, '2026-03-01T11:00:00Z')).toBe('closed');
+  });
+
+  it('uses the earlier of the attempt expiry and the closing time', () => {
+    expect(attemptDeadline('2026-03-01T09:20:00Z', window.closes_at).toISOString())
+      .toBe('2026-03-01T09:20:00.000Z');
+    expect(attemptDeadline('2026-03-01T12:00:00Z', window.closes_at).toISOString())
+      .toBe('2026-03-01T11:00:00.000Z');
+  });
+
+  it('never returns negative seconds remaining', () => {
+    expect(remainingSeconds('2026-03-01T09:01:30Z', '2026-03-01T09:00:00Z')).toBe(90);
+    expect(remainingSeconds('2026-03-01T09:00:00Z', '2026-03-01T09:05:00Z')).toBe(0);
+  });
+
+  it('formats countdowns as mm:ss and h:mm:ss', () => {
+    expect(formatCountdown(0)).toBe('00:00');
+    expect(formatCountdown(65)).toBe('01:05');
+    expect(formatCountdown(3661)).toBe('1:01:01');
+    expect(formatCountdown(-5)).toBe('00:00');
+  });
+
+  it('computes percentages and pass/fail', () => {
+    expect(scorePercent(7, 10)).toBe(70);
+    expect(scorePercent(null, 10)).toBeNull();
+    expect(scorePercent(5, 0)).toBeNull();
+    expect(passed(7, 10, 50)).toBeTrue();
+    expect(passed(4, 10, 50)).toBeFalse();
+    expect(passed(null, 10, 50)).toBeNull();
   });
 });

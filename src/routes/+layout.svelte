@@ -86,12 +86,14 @@
     student: [
       { href: '/', label: 'Dashboard', icon: 'home', group: 'Learning' },
       { href: '/student/courses', label: 'My courses', icon: 'book-open', group: 'Learning' },
+      { href: '/student/assessments', label: 'Assessments', icon: 'clock', group: 'Learning' },
       { href: '/student/challenge', label: 'Daily challenge', icon: 'zap', group: 'Learning' },
       { href: '/student/performance', label: 'Performance', icon: 'bar-chart', group: 'Learning' }
     ],
     lecturer: [
       { href: '/lecturer/courses', label: 'Courses & topics', icon: 'layers', group: 'Teaching' },
       { href: '/lecturer/questions', label: 'Question bank', icon: 'file-text', group: 'Teaching' },
+      { href: '/lecturer/assessments', label: 'Assessments', icon: 'clock', group: 'Teaching' },
       { href: '/lecturer/analytics', label: 'Cohort analytics', icon: 'line-chart', group: 'Insight' }
     ],
     university_admin: [
@@ -103,6 +105,7 @@
       { href: '/admin?tab=courses', label: 'Courses', icon: 'book-open', group: 'University' },
       { href: '/admin?tab=reports', label: 'Reports', icon: 'bar-chart', group: 'Insight' },
       { href: '/lecturer/courses', label: 'Teaching workspace', icon: 'grid', group: 'Teaching' },
+      { href: '/lecturer/assessments', label: 'Assessments', icon: 'clock', group: 'Teaching' },
       { href: '/lecturer/analytics', label: 'Cohort analytics', icon: 'line-chart', group: 'Insight' }
     ],
     platform_admin: [
@@ -152,10 +155,12 @@
     '/register-university': 'Register your university · AdaptiveLearn',
     '/activate-university': 'Activate your university · AdaptiveLearn',
     '/student/courses': 'My courses · AdaptiveLearn',
+    '/student/assessments': 'Assessments · AdaptiveLearn',
     '/student/challenge': 'Daily challenge · AdaptiveLearn',
     '/student/performance': 'My performance · AdaptiveLearn',
     '/lecturer/courses': 'Courses & topics · AdaptiveLearn',
     '/lecturer/questions': 'Question bank · AdaptiveLearn',
+    '/lecturer/assessments': 'Timed assessments · AdaptiveLearn',
     '/lecturer/analytics': 'Cohort analytics · AdaptiveLearn',
     '/admin': 'University administration · AdaptiveLearn',
     '/platform': 'Platform control · AdaptiveLearn',

@@ -259,6 +259,57 @@ export const api = {
   questionAnalytics: (courseId) => rpc('lecturer_question_analytics', { p_course_id: courseId }),
   courseOverview: (courseId) => rpc('lecturer_course_overview', { p_course_id: courseId }),
 
+  // ---- assessments (Phase 3: timed graded assessments) ----
+  courseAssessments: (courseId) => rpc('course_assessments', { p_course_id: courseId }),
+  createAssessment: (a) =>
+    supabase
+      .from('assessments')
+      .insert({
+        course_id: a.course_id,
+        title: a.title,
+        instructions: a.instructions || '',
+        opens_at: a.opens_at,
+        closes_at: a.closes_at,
+        duration_minutes: Number(a.duration_minutes),
+        pass_mark: Number(a.pass_mark ?? 50),
+        show_answers: a.show_answers !== false,
+        is_published: !!a.is_published,
+        created_by: ctx.userId
+      })
+      .select()
+      .single()
+      .then(ok),
+  updateAssessment: (id, patch) => supabase.from('assessments').update(patch).eq('id', id).then(ok),
+  deleteAssessment: (id) => supabase.from('assessments').delete().eq('id', id).then(ok),
+  assessmentQuestions: (assessmentId) =>
+    supabase
+      .from('assessment_questions')
+      .select('question_id, position, questions(id, text, options, topics(title))')
+      .eq('assessment_id', assessmentId)
+      .order('position')
+      .then(ok),
+  setAssessmentQuestions: async (assessmentId, questionIds) => {
+    // Replace the paper in one pass. The database rejects questions from
+    // another course and refuses new questions once attempts exist.
+    await supabase.from('assessment_questions').delete().eq('assessment_id', assessmentId).then(ok);
+    if (!questionIds.length) return [];
+    return supabase
+      .from('assessment_questions')
+      .insert(questionIds.map((questionId, i) => ({ assessment_id: assessmentId, question_id: questionId, position: i + 1 })))
+      .then(ok);
+  },
+  studentAssessments: () => rpc('student_assessments'),
+  startAssessment: (assessmentId) => rpc('start_assessment', { p_assessment_id: assessmentId }),
+  saveAssessmentAnswer: (attemptId, questionId, selected) =>
+    rpc('save_assessment_answer', {
+      p_attempt_id: attemptId,
+      p_question_id: questionId,
+      p_selected: Number(selected)
+    }),
+  submitAssessment: (attemptId) => rpc('submit_assessment', { p_attempt_id: attemptId }),
+  assessmentResult: (attemptId) => rpc('assessment_result', { p_attempt_id: attemptId }),
+  assessmentResults: (assessmentId) => rpc('assessment_results', { p_assessment_id: assessmentId }),
+
   // ---- university reporting ----
   universityStats: () => rpc('university_stats')
 };
