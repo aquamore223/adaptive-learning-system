@@ -280,6 +280,13 @@
     <div class="card stat"><span class="stat-icon"><Icon name="zap" size={19} /></span><span class="num">{stats?.attempts ?? 0}</span><span class="lab">Practice attempts</span></div>
   </div>
 
+  <div class="grid c4" style="margin-bottom:1rem">
+    <div class="card stat"><span class="stat-icon"><Icon name="clock" size={19} /></span><span class="num">{stats?.published_assessments ?? 0}</span><span class="lab">Published assessments</span></div>
+    <div class="card stat"><span class="stat-icon"><Icon name="file-text" size={19} /></span><span class="num">{stats?.assessment_submissions ?? 0}</span><span class="lab">Assessment submissions</span></div>
+    <div class="card stat"><span class="stat-icon"><Icon name="users" size={19} /></span><span class="num">{stats?.active_members ?? 0}{stats?.seat_limit ? ' / ' + stats.seat_limit : ''}</span><span class="lab">Seats used</span></div>
+    <div class="card stat"><span class="stat-icon"><Icon name="mail" size={19} /></span><span class="num">{stats?.invitations_active ?? activeInvites.length}</span><span class="lab">Active invitations</span></div>
+  </div>
+
   <div class="grid c2">
     <div class="card">
       <div class="card-head">

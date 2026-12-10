@@ -334,10 +334,10 @@
 
 {:else}
   <div class="grid c4" style="margin-bottom:1rem">
-    <div class="card stat"><span class="stat-icon"><Icon name="award" size={19} /></span><span class="num">{rows.filter((u) => u.plan === 'trial').length}</span><span class="lab">Trial tenants</span></div>
+    <div class="card stat"><span class="stat-icon"><Icon name="award" size={19} /></span><span class="num">{rows.filter((u) => (u.plan || 'trial') === 'trial').length}</span><span class="lab">Trial tenants</span></div>
     <div class="card stat"><span class="stat-icon"><Icon name="check-circle" size={19} /></span><span class="num">{rows.filter((u) => u.subscription_status === 'active').length}</span><span class="lab">Active subscriptions</span></div>
     <div class="card stat"><span class="stat-icon"><Icon name="alert" size={19} /></span><span class="num">{rows.filter((u) => u.subscription_status === 'past_due').length}</span><span class="lab">Past due</span></div>
-    <div class="card stat"><span class="stat-icon"><Icon name="users" size={19} /></span><span class="num">{rows.reduce((n, u) => n + (u.seat_limit || 0), 0)}</span><span class="lab">Seats allocated</span></div>
+    <div class="card stat"><span class="stat-icon"><Icon name="users" size={19} /></span><span class="num">{seatsUsed}{seatsAllocated ? ' / ' + seatsAllocated : ''}</span><span class="lab">Seats used / allocated</span></div>
   </div>
 
   <div class="card">
@@ -351,10 +351,11 @@
 
     <div class="table-wrap table-cards">
       <table>
-        <thead><tr><th>University</th><th>Plan</th><th>Billing status</th><th>Seat limit</th><th><span class="sr-only">Actions</span></th></tr></thead>
+        <thead><tr><th>University</th><th>Plan</th><th>Billing status</th><th>Seat limit</th><th>Usage</th><th><span class="sr-only">Actions</span></th></tr></thead>
         <tbody>
           {#each rows as u}
-            {@const d = subDrafts[u.id] || {}}
+            {@const use = usageFor(u.id)}
+            {@const over = u.seat_limit && use.active_members > u.seat_limit}
             <tr>
               <td data-label="University">
                 <b>{u.name}</b>
@@ -380,6 +381,12 @@
                   style="width:120px"
                 />
               </td>
+              <td data-label="Usage">
+                <span class="badge {over ? 'clay' : 'forest'}">{use.active_members}{u.seat_limit ? ' / ' + u.seat_limit : ''}</span>
+                <div class="small muted" style="margin-top:.2rem">
+                  {use.students} students · {use.lecturers} lecturers
+                </div>
+              </td>
               <td data-label="">
                 <div class="row end">
                   <button class="btn sm" type="button" disabled={busyId === u.id} on:click={() => saveSubscription(u)}>
@@ -389,7 +396,7 @@
               </td>
             </tr>
           {:else}
-            <tr><td colspan="5" class="muted">No universities yet.</td></tr>
+            <tr><td colspan="6" class="muted">No universities yet.</td></tr>
           {/each}
         </tbody>
       </table>
