@@ -6,22 +6,32 @@
   import Icon from '$lib/components/Icon.svelte';
 
   const tabs = [
+    ['overview', 'Overview', 'grid'],
     ['universities', 'Universities', 'database'],
     ['subscriptions', 'Subscriptions', 'award']
   ];
 
-  let tab = 'universities';
-  let rows = [], stats = null, loading = true, error = '', success = '', busyId = null;
+  let tab = 'overview';
+  let rows = [], stats = null, usage = {}, loading = true, error = '', success = '', busyId = null;
   let revealed = null;
   let subDrafts = {};
+  let statusFilter = 'all';
 
   const plans = ['trial', 'starter', 'institution', 'enterprise'];
   const subStatuses = ['trialing', 'active', 'past_due', 'cancelled'];
+  const statuses = ['pending', 'active', 'suspended', 'rejected'];
 
   async function load() {
     error = '';
     try {
-      [rows, stats] = await Promise.all([api.universities(), api.platformStats().catch(() => null)]);
+      const [universities, platformStats, platformUsage] = await Promise.all([
+        api.universities(),
+        api.platformStats().catch(() => null),
+        api.platformUsage().catch(() => [])
+      ]);
+      rows = universities;
+      stats = platformStats;
+      usage = Object.fromEntries((platformUsage || []).map((u) => [u.university_id, u]));
       const drafts = {};
       rows.forEach((u) => {
         drafts[u.id] = {
@@ -109,8 +119,18 @@
     total: rows.length,
     pending: rows.filter((u) => u.status === 'pending').length,
     active: rows.filter((u) => u.status === 'active').length,
-    suspended: rows.filter((u) => u.status === 'suspended').length
+    suspended: rows.filter((u) => u.status === 'suspended').length,
+    rejected: rows.filter((u) => u.status === 'rejected').length
   };
+
+  $: filteredRows = statusFilter === 'all' ? rows : rows.filter((u) => u.status === statusFilter);
+  $: planCounts = plans.map((p) => ({
+    plan: p,
+    count: rows.filter((u) => (u.plan || 'trial') === p).length
+  }));
+  $: seatsUsed = Object.values(usage).reduce((n, u) => n + (u.active_members || 0), 0);
+  $: seatsAllocated = rows.reduce((n, u) => n + (u.seat_limit || 0), 0);
+  $: usageFor = (id) => usage[id] || { active_members: 0, students: 0, lecturers: 0, admins: 0 };
 
   const tone = (s) => (s === 'active' ? 'forest' : s === 'pending' ? 'brass' : 'clay');
 
@@ -166,12 +186,74 @@
 
 {#if loading}
   <div class="card"><div class="skeleton title"></div><div class="skeleton line"></div><div class="skeleton line" style="width:70%"></div></div>
+{:else if tab === 'overview'}
+  <div class="grid c4" style="margin-bottom:1rem">
+    <div class="card stat"><span class="stat-icon"><Icon name="database" size={19} /></span><span class="num">{stats?.universities ?? counts.total}</span><span class="lab">Universities</span></div>
+    <div class="card stat"><span class="stat-icon"><Icon name="check" size={19} /></span><span class="num">{stats?.active ?? counts.active}</span><span class="lab">Active tenants</span></div>
+    <div class="card stat"><span class="stat-icon"><Icon name="mail" size={19} /></span><span class="num">{stats?.pending ?? counts.pending}</span><span class="lab">Awaiting review</span></div>
+    <div class="card stat"><span class="stat-icon"><Icon name="x" size={19} /></span><span class="num">{stats?.suspended ?? counts.suspended}</span><span class="lab">Suspended</span></div>
+  </div>
+
+  <div class="grid c4" style="margin-bottom:1rem">
+    <div class="card stat"><span class="stat-icon"><Icon name="users" size={19} /></span><span class="num">{stats?.members ?? seatsUsed}</span><span class="lab">Active members</span></div>
+    <div class="card stat"><span class="stat-icon"><Icon name="graduation-cap" size={19} /></span><span class="num">{stats?.students ?? 0}</span><span class="lab">Students</span></div>
+    <div class="card stat"><span class="stat-icon"><Icon name="book-open" size={19} /></span><span class="num">{stats?.lecturers ?? 0}</span><span class="lab">Lecturers</span></div>
+    <div class="card stat"><span class="stat-icon"><Icon name="shield" size={19} /></span><span class="num">{stats?.admins ?? 0}</span><span class="lab">University admins</span></div>
+  </div>
+
+  <div class="grid c2">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Applications</h2>
+          <p class="muted small" style="margin:0">Every institution that has applied to the platform.</p>
+        </div>
+        <span class="icon-tile brass"><Icon name="database" size={21} /></span>
+      </div>
+      <div class="stack" style="gap:.55rem">
+        <div class="row between"><span class="muted">Pending review</span><b>{counts.pending}</b></div>
+        <div class="row between"><span class="muted">Active</span><b>{counts.active}</b></div>
+        <div class="row between"><span class="muted">Suspended</span><b>{counts.suspended}</b></div>
+        <div class="row between"><span class="muted">Rejected</span><b>{counts.rejected}</b></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Plan mix</h2>
+          <p class="muted small" style="margin:0">Subscription plans across all tenants.</p>
+        </div>
+        <span class="icon-tile"><Icon name="award" size={21} /></span>
+      </div>
+      <div class="stack" style="gap:.55rem">
+        {#each planCounts as p}
+          <div class="row between"><span class="muted" style="text-transform:capitalize">{p.plan}</span><b>{p.count}</b></div>
+        {/each}
+        <div class="row between" style="border-top:1px solid var(--line);padding-top:.55rem">
+          <span class="muted">Seats used / allocated</span><b>{seatsUsed}{seatsAllocated ? ' / ' + seatsAllocated : ''}</b>
+        </div>
+      </div>
+    </div>
+  </div>
+
 {:else if tab === 'universities'}
   <div class="grid c4" style="margin-bottom:1rem">
     <div class="card stat"><span class="stat-icon"><Icon name="shield" size={19} /></span><span class="num">{counts.total}</span><span class="lab">Applications</span></div>
     <div class="card stat"><span class="stat-icon"><Icon name="mail" size={19} /></span><span class="num">{counts.pending}</span><span class="lab">Pending review</span></div>
     <div class="card stat"><span class="stat-icon"><Icon name="check" size={19} /></span><span class="num">{counts.active}</span><span class="lab">Active tenants</span></div>
-    <div class="card stat"><span class="stat-icon"><Icon name="x" size={19} /></span><span class="num">{counts.suspended}</span><span class="lab">Suspended</span></div>
+    <div class="card stat"><span class="stat-icon"><Icon name="x" size={19} /></span><span class="num">{counts.suspended + counts.rejected}</span><span class="lab">Suspended or rejected</span></div>
+  </div>
+
+  <div class="seg" style="margin-bottom:1rem;flex-wrap:wrap" aria-label="Filter universities by status">
+    <button type="button" class:on={statusFilter === 'all'} on:click={() => (statusFilter = 'all')}>
+      All <span class="badge">{counts.total}</span>
+    </button>
+    {#each statuses as s}
+      <button type="button" class:on={statusFilter === s} on:click={() => (statusFilter = s)}>
+        <span style="text-transform:capitalize">{s}</span> <span class="badge">{counts[s]}</span>
+      </button>
+    {/each}
   </div>
 
   {#if rows.length === 0}
@@ -181,11 +263,18 @@
       <p>Share the public application page with institutions that want to join the platform.</p>
       <a class="btn" href="/register-university">Open the application page <Icon name="arrow-right" size={16} /></a>
     </div>
+  {:else if filteredRows.length === 0}
+    <div class="card empty">
+      <div class="icon-tile"><Icon name="filter" size={23} /></div>
+      <h2>No {statusFilter} universities</h2>
+      <p>Change the filter to see the rest of the applications.</p>
+      <button class="btn ghost" type="button" on:click={() => (statusFilter = 'all')}>Show all</button>
+    </div>
   {:else}
     <div class="card">
       <div class="card-head">
         <div>
-          <h2>University applications <span class="badge">{rows.length}</span></h2>
+          <h2>University applications <span class="badge">{filteredRows.length}</span></h2>
           <p class="muted small" style="margin:0">Only active universities can issue invitations or sign users in.</p>
         </div>
         <span class="icon-tile"><Icon name="database" size={21} /></span>
@@ -195,7 +284,7 @@
         <table>
           <thead><tr><th>University</th><th>Contact</th><th>Country</th><th>Status</th><th>Applied</th><th><span class="sr-only">Actions</span></th></tr></thead>
           <tbody>
-            {#each rows as u}
+            {#each filteredRows as u}
               <tr>
                 <td data-label="University">
                   <b>{u.name}</b>

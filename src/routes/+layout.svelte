@@ -6,7 +6,9 @@
   import { profile, authReady, initAuth, logout } from '$lib/auth.js';
   import Icon from '$lib/components/Icon.svelte';
   import Spinner from '$lib/components/Spinner.svelte';
+  import NotificationBell from '$lib/components/NotificationBell.svelte';
   import NoAccess from '$lib/pages/NoAccess.svelte';
+  import { startNotificationPolling, stopNotificationPolling } from '$lib/notifications.js';
   import '../app.css';
 
   let drawerOpen = false;
@@ -41,6 +43,11 @@
     path === '/register-university' ||
     path === '/activate-university';
   $: if (configured && $authReady) guard($profile, path);
+  // Keep the notification bell in sync while a member is signed in.
+  $: if (typeof window !== 'undefined' && configured) {
+    if ($profile && $profile.role !== 'none') startNotificationPolling();
+    else stopNotificationPolling();
+  }
 
   function homeFor(pr) {
     if (!pr) return '/';
@@ -164,6 +171,7 @@
     '/lecturer/analytics': 'Cohort analytics · AdaptiveLearn',
     '/admin': 'University administration · AdaptiveLearn',
     '/platform': 'Platform control · AdaptiveLearn',
+    '/notifications': 'Notifications · AdaptiveLearn',
     '/no-access': 'No university access · AdaptiveLearn'
   };
 
@@ -177,6 +185,7 @@
   async function signOut() {
     menuOpen = false;
     drawerOpen = false;
+    stopNotificationPolling();
     await logout();
     goto('/');
   }
@@ -284,6 +293,7 @@
         </div>
 
         <div class="topbar-actions">
+          <NotificationBell />
           <span class="badge forest desktop-only">{$profile.university_name || ROLE_LABEL[role]}</span>
           <div class="user-menu">
             <button
@@ -308,6 +318,9 @@
                 </div>
                 <a href={homeFor($profile)} on:click={() => (menuOpen = false)}>
                   <Icon name="grid" size={16} /> Go to workspace
+                </a>
+                <a href="/notifications" on:click={() => (menuOpen = false)}>
+                  <Icon name="bell" size={16} /> Notifications
                 </a>
                 {#if $profile.is_platform_admin}
                   <a href="/platform" on:click={() => (menuOpen = false)}>

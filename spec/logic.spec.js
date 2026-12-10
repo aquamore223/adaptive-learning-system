@@ -1,7 +1,8 @@
 import {
   isEligibleStatus, filterEligibleQuestions, scoreAnswer, accuracy, smoothedAccuracy,
   classifyMastery, topicWeight, recentAttempts, rankWeakTopics, selectAdaptive,
-  assessmentPhase, attemptDeadline, remainingSeconds, formatCountdown, scorePercent, passed
+  assessmentPhase, attemptDeadline, remainingSeconds, formatCountdown, scorePercent, passed,
+  relativeTime
 } from '../src/lib/logic.js';
 
 // small deterministic random generator so tests are repeatable
@@ -153,5 +154,21 @@ describe('Timed assessment rules', () => {
     expect(passed(7, 10, 50)).toBeTrue();
     expect(passed(4, 10, 50)).toBeFalse();
     expect(passed(null, 10, 50)).toBeNull();
+  });
+});
+
+describe('Notification timestamps', () => {
+  const now = '2026-03-01T12:00:00Z';
+
+  it('summarises recent ages compactly', () => {
+    expect(relativeTime('2026-03-01T11:59:40Z', now)).toBe('just now');
+    expect(relativeTime('2026-03-01T11:55:00Z', now)).toBe('5m ago');
+    expect(relativeTime('2026-03-01T09:00:00Z', now)).toBe('3h ago');
+    expect(relativeTime('2026-02-26T12:00:00Z', now)).toBe('3d ago');
+  });
+
+  it('falls back to a date for older items and handles bad input', () => {
+    expect(relativeTime('2026-01-01T12:00:00Z', now)).not.toBe('');
+    expect(relativeTime('not-a-date', now)).toBe('');
   });
 });

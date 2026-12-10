@@ -310,6 +310,13 @@ export const api = {
   assessmentResult: (attemptId) => rpc('assessment_result', { p_attempt_id: attemptId }),
   assessmentResults: (assessmentId) => rpc('assessment_results', { p_assessment_id: assessmentId }),
 
-  // ---- university reporting ----
-  universityStats: () => rpc('university_stats')
+  // ---- notifications (Phase 4) ----
+  myNotifications: (limit = 20) => rpc('my_notifications', { p_limit: limit }),
+  notificationCount: () => rpc('notification_count'),
+  markNotificationRead: (id) => rpc('mark_notification_read', { p_id: id }),
+  markAllNotificationsRead: () => rpc('mark_all_notifications_read'),
+
+  // ---- reporting and platform usage ----
+  universityStats: () => rpc('university_stats'),
+  platformUsage: () => rpc('platform_university_usage')
 };
