@@ -33,10 +33,12 @@
     list = await api.studentAssessments();
   }
 
-  onMount(async () => {
-    try { await refresh(); } catch (e) { error = e.message; }
-    loading = false;
+  onMount(() => {
     ticker = setInterval(() => { nowTick = Date.now(); }, 1000);
+    (async () => {
+      try { await refresh(); } catch (e) { error = e.message; }
+      loading = false;
+    })();
   });
   onDestroy(() => { if (ticker) clearInterval(ticker); });
 
